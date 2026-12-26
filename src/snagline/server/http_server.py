@@ -1066,18 +1066,40 @@ def make_handler(
                 return
 
             tool_name = payload.get("tool_name")
-            if not tool_name or not isinstance(tool_name, str):
+            if not isinstance(tool_name, str) or not tool_name.strip():
                 self._respond(
-                    400, {"error": "tool_name is required and must be a string"}
+                    400,
+                    {
+                        "error": (
+                            "tool_name is required and must be a non-empty string"
+                        )
+                    },
                 )
                 return
 
             action = payload.get("action", "unknown")
+            if isinstance(action, str) and not action.strip():
+                self._respond(
+                    400, {"error": "action must be a non-empty string"}
+                )
+                return
+
             resource = payload.get("resource")
+            if resource == "":
+                self._respond(
+                    400, {"error": "resource must be None or a non-empty string"}
+                )
+                return
+
             tool_input = payload.get("tool_input", {})
             agent_id = payload.get("agent_id")
             if agent_id is not None and not isinstance(agent_id, str):
                 self._respond(400, {"error": "agent_id must be a string"})
+                return
+            if isinstance(agent_id, str) and not agent_id.strip():
+                self._respond(
+                    400, {"error": "agent_id must be a non-empty string"}
+                )
                 return
 
             try:
