@@ -129,6 +129,37 @@ def test_security_eval_without_policy_reports_policy_not_configured() -> None:
         server.server_close()
 
 
+@pytest.mark.parametrize(
+    ("payload", "field"),
+    [
+        ({"tool_name": "   "}, "tool_name"),
+        ({"tool_name": "Read", "agent_id": "   "}, "agent_id"),
+        ({"tool_name": "Read", "resource": ""}, "resource"),
+        ({"tool_name": "Read", "action": "   "}, "action"),
+    ],
+)
+def test_security_eval_rejects_blank_fields_with_bad_request(
+    payload: dict[str, str], field: str
+) -> None:
+    """Issue #1251: blank request fields are client errors, not evaluation failures."""
+    server, base = _start_server(_RecordingSink())
+    try:
+        req = urllib.request.Request(
+            base + "/security/eval",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req, timeout=5)
+        assert exc_info.value.code == 400
+        response = json.loads(exc_info.value.read())
+        assert field in response["error"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_events_endpoint_ingests_and_fires_loop_detector() -> None:
     sink = _RecordingSink()
     server, base = _start_server(sink)
